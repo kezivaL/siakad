@@ -24,8 +24,14 @@ if (isset($_POST['simpan'])) {
         die("Semua data harus diisi.");
     }
 
-    $cek = mysqli_query($conn, "SELECT * FROM mahasiswa WHERE npm = '$npm'");
-    if (mysqli_num_rows($cek) > 0) {
+    $cek = mysqli_prepare($conn, "SELECT * FROM mahasiswa WHERE npm = ?");
+    mysqli_stmt_bind_param($cek, "s", $npm);
+    mysqli_stmt_execute($cek);
+    $cek_result = mysqli_stmt_get_result($cek);
+    $sudah_ada = $cek_result ? mysqli_num_rows($cek_result) : 0;
+    mysqli_stmt_close($cek);
+
+    if ($sudah_ada > 0) {
         $stmt = mysqli_prepare($conn, "UPDATE mahasiswa SET nama=?, prodi=?, alamat=?, tgl_lahir=? WHERE npm=?");
         mysqli_stmt_bind_param($stmt, "sssss", $nama, $prodi, $alamat, $tgl_lahir, $npm);
     } else {
@@ -53,7 +59,11 @@ if (isset($_GET['hapus'])) {
 // Edit
 if (isset($_GET['edit'])) {
     $edit_npm = $_GET['edit'];
-    $result = mysqli_query($conn, "SELECT * FROM mahasiswa WHERE npm = '$edit_npm' LIMIT 1");
+    $stmt = mysqli_prepare($conn, "SELECT * FROM mahasiswa WHERE npm = ? LIMIT 1");
+    mysqli_stmt_bind_param($stmt, "s", $edit_npm);
+    mysqli_stmt_execute($stmt);
+    $result = mysqli_stmt_get_result($stmt);
+    mysqli_stmt_close($stmt);
     if ($result && mysqli_num_rows($result) > 0) {
         $row = mysqli_fetch_assoc($result);
         $npm = $row['npm'];

@@ -19,8 +19,14 @@ if (isset($_POST['simpan'])) {
         die("Semua data harus diisi.");
     }
 
-    $cek = mysqli_query($conn, "SELECT * FROM mata_kuliah WHERE kode_mk = '$kode_mk'");
-    if (mysqli_num_rows($cek) > 0) {
+    $cek = mysqli_prepare($conn, "SELECT * FROM mata_kuliah WHERE kode_mk = ?");
+    mysqli_stmt_bind_param($cek, "s", $kode_mk);
+    mysqli_stmt_execute($cek);
+    $cek_result = mysqli_stmt_get_result($cek);
+    $sudah_ada = $cek_result ? mysqli_num_rows($cek_result) : 0;
+    mysqli_stmt_close($cek);
+
+    if ($sudah_ada > 0) {
         $stmt = mysqli_prepare($conn, "UPDATE mata_kuliah SET nama_mk=?, sks=?, semester=? WHERE kode_mk=?");
         mysqli_stmt_bind_param($stmt, "siss", $nama_mk, $sks, $semester, $kode_mk);
     } else {
@@ -46,7 +52,11 @@ if (isset($_GET['hapus'])) {
 
 if (isset($_GET['edit'])) {
     $edit_kode = $_GET['edit'];
-    $result = mysqli_query($conn, "SELECT * FROM mata_kuliah WHERE kode_mk = '$edit_kode' LIMIT 1");
+    $stmt = mysqli_prepare($conn, "SELECT * FROM mata_kuliah WHERE kode_mk = ? LIMIT 1");
+    mysqli_stmt_bind_param($stmt, "s", $edit_kode);
+    mysqli_stmt_execute($stmt);
+    $result = mysqli_stmt_get_result($stmt);
+    mysqli_stmt_close($stmt);
     if ($result && mysqli_num_rows($result) > 0) {
         $row = mysqli_fetch_assoc($result);
         $kode_mk = $row['kode_mk'];

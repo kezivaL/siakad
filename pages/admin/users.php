@@ -19,10 +19,16 @@ if (isset($_POST['simpan'])) {
         die("Semua data harus diisi.");
     }
 
-    $cek = mysqli_query($conn, "SELECT * FROM users WHERE username = '$username'");
-    $hashed_pw = md5($password);
+    $cek = mysqli_prepare($conn, "SELECT * FROM users WHERE username = ?");
+    mysqli_stmt_bind_param($cek, "s", $username);
+    mysqli_stmt_execute($cek);
+    $cek_result = mysqli_stmt_get_result($cek);
+    $sudah_ada = $cek_result ? mysqli_num_rows($cek_result) : 0;
+    mysqli_stmt_close($cek);
 
-    if (mysqli_num_rows($cek) > 0) {
+    $hashed_pw = password_hash($password, PASSWORD_DEFAULT);
+
+    if ($sudah_ada > 0) {
         $stmt = mysqli_prepare($conn, "UPDATE users SET password=?, role=?, status=? WHERE username=?");
         mysqli_stmt_bind_param($stmt, "ssss", $hashed_pw, $role, $status, $username);
     } else {
@@ -48,7 +54,11 @@ if (isset($_GET['hapus'])) {
 
 if (isset($_GET['edit'])) {
     $edit_user = $_GET['edit'];
-    $result = mysqli_query($conn, "SELECT * FROM users WHERE username = '$edit_user' LIMIT 1");
+    $stmt = mysqli_prepare($conn, "SELECT * FROM users WHERE username = ? LIMIT 1");
+    mysqli_stmt_bind_param($stmt, "s", $edit_user);
+    mysqli_stmt_execute($stmt);
+    $result = mysqli_stmt_get_result($stmt);
+    mysqli_stmt_close($stmt);
     if ($result && mysqli_num_rows($result) > 0) {
         $row = mysqli_fetch_assoc($result);
         $username = $row['username'];

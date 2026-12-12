@@ -20,8 +20,14 @@ if (isset($_POST['simpan'])) {
         die("Semua data harus diisi.");
     }
 
-    $cek = mysqli_query($conn, "SELECT * FROM dosen WHERE nip = '$nip'");
-    if (mysqli_num_rows($cek) > 0) {
+    $cek = mysqli_prepare($conn, "SELECT * FROM dosen WHERE nip = ?");
+    mysqli_stmt_bind_param($cek, "s", $nip);
+    mysqli_stmt_execute($cek);
+    $cek_result = mysqli_stmt_get_result($cek);
+    $sudah_ada = $cek_result ? mysqli_num_rows($cek_result) : 0;
+    mysqli_stmt_close($cek);
+
+    if ($sudah_ada > 0) {
         $stmt = mysqli_prepare($conn, "UPDATE dosen SET nama=?, email=?, no_hp=?, bidang=? WHERE nip=?");
         mysqli_stmt_bind_param($stmt, "sssss", $nama, $email, $no_hp, $bidang, $nip);
     } else {
@@ -47,7 +53,11 @@ if (isset($_GET['hapus'])) {
 
 if (isset($_GET['edit'])) {
     $edit_nip = $_GET['edit'];
-    $result = mysqli_query($conn, "SELECT * FROM dosen WHERE nip = '$edit_nip' LIMIT 1");
+    $stmt = mysqli_prepare($conn, "SELECT * FROM dosen WHERE nip = ? LIMIT 1");
+    mysqli_stmt_bind_param($stmt, "s", $edit_nip);
+    mysqli_stmt_execute($stmt);
+    $result = mysqli_stmt_get_result($stmt);
+    mysqli_stmt_close($stmt);
     if ($result && mysqli_num_rows($result) > 0) {
         $row = mysqli_fetch_assoc($result);
         $nip = $row['nip'];

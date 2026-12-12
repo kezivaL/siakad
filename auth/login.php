@@ -3,14 +3,36 @@ session_start();
 include '../includes/koneksi.php';
 
 if (isset($_POST['login'])) {
-    $username = $_POST['username'];
-    $password = md5($_POST['password']);
+    $username = trim($_POST['username']);
+    $password = $_POST['password'];
 
-    $sql = "SELECT * FROM users WHERE username='$username' AND password='$password'";
-    $query = mysqli_query($conn, $sql);
-    $data = mysqli_fetch_assoc($query);
+    // Ambil user berdasarkan username, verifikasi password di PHP
+    $stmt = mysqli_prepare($conn, "SELECT * FROM users WHERE username = ? LIMIT 1");
+    mysqli_stmt_bind_param($stmt, "s", $username);
+    mysqli_stmt_execute($stmt);
+    $query = mysqli_stmt_get_result($stmt);
+    $data = $query ? mysqli_fetch_assoc($query) : null;
+    mysqli_stmt_close($stmt);
+
+    $login_ok = false;
 
     if ($data) {
+        $stored = (string) $data['password'];
+
+        if (password_verify($password, $stored)) {
+            $login_ok = true;
+        } elseif (strlen($stored) === 32 && hash_equals($stored, md5($password))) {
+            // Akun lama masih md5: verifikasi sekali, lalu simpan ulang sebagai hash
+            $login_ok = true;
+            $hash_baru = password_hash($password, PASSWORD_DEFAULT);
+            $upd = mysqli_prepare($conn, "UPDATE users SET password = ? WHERE id_user = ?");
+            mysqli_stmt_bind_param($upd, "si", $hash_baru, $data['id_user']);
+            mysqli_stmt_execute($upd);
+            mysqli_stmt_close($upd);
+        }
+    }
+
+    if ($login_ok) {
         $_SESSION['username'] = $data['username'];
         $_SESSION['role'] = $data['role'];
 
@@ -22,6 +44,7 @@ if (isset($_POST['login'])) {
         } elseif ($data['role'] == 'mahasiswa') {
             header("Location: ../pages/mahasiswa/dashboard.php");
         }
+        exit;
     } else {
         echo "<script>alert('Login gagal. Cek username/password!')</script>";
     }

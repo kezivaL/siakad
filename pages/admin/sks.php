@@ -93,14 +93,18 @@ if (!isset($_SESSION['username']) || $_SESSION['role'] !== 'admin') {
                         $npm = $mhs['npm'];
                         $nama = $mhs['nama'];
 
-                        $sql_sks = "
+                        $stmt_sks = mysqli_prepare($conn, "
                             SELECT SUM(mk.sks) AS total_sks
                             FROM krs
                             JOIN kelas k ON krs.id_kelas = k.id_kelas
                             JOIN mata_kuliah mk ON k.kode_mk = mk.kode_mk
-                            WHERE krs.npm = '$npm'
-                        ";
-                        $total_sks = mysqli_fetch_assoc(mysqli_query($conn, $sql_sks))['total_sks'] ?? 0;
+                            WHERE krs.npm = ?
+                        ");
+                        mysqli_stmt_bind_param($stmt_sks, "s", $npm);
+                        mysqli_stmt_execute($stmt_sks);
+                        $res_sks = mysqli_stmt_get_result($stmt_sks);
+                        $total_sks = $res_sks ? (mysqli_fetch_assoc($res_sks)['total_sks'] ?? 0) : 0;
+                        mysqli_stmt_close($stmt_sks);
 
                         echo "<tr>
                                 <td>$npm</td>
